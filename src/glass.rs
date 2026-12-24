@@ -34,11 +34,11 @@ pub fn apply_window_glass(hwnd: HWND, width_px: i32, height_px: i32, scale: f32,
         let _ = DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, &none as *const _ as *const _, 4);
 
         let diam = ((2.0 * WINDOW_RADIUS * scale).round() as i32).max(2);
-        // Inset by 1px so the DWM blur region never extends past GPUI's anti-aliased rounded border.
+        // Inset by 3px so the DWM blur region stays strictly inside GPUI's anti-aliased 24pt curve.
         let blur_rgn = if maximized {
             0
         } else {
-            CreateRoundRectRgn(1, 1, width_px, height_px, diam, diam)
+            CreateRoundRectRgn(3, 3, width_px - 2, height_px - 2, diam, diam)
         };
         let bb = DWM_BLURBEHIND {
             dwFlags: if blur_rgn != 0 { DWM_BB_ENABLE | DWM_BB_BLURREGION } else { DWM_BB_ENABLE },
@@ -53,9 +53,9 @@ pub fn apply_window_glass(hwnd: HWND, width_px: i32, height_px: i32, scale: f32,
     }
 }
 
-/// Base translucent tint over the live blurred desktop.
+/// Base translucent tint over the live blurred desktop (kept light so sidebar & content don't double-opaque).
 pub fn window_base_tint() -> Rgba {
-    if crate::theme::is_dark() { rgba(0x181a1ec0) } else { rgba(0xf2f6fad0) }
+    if crate::theme::is_dark() { rgba(0x14161a38) } else { rgba(0xf4f8fc28) }
 }
 
 /// Thin luminous outer perimeter highlight around the glass sheet.
@@ -69,7 +69,7 @@ pub fn window_rim_color(active: bool) -> Rgba {
 
 /// Sidebar translucent glass fill (slightly cooler & more translucent than content).
 pub fn sidebar_bg() -> Rgba {
-    if crate::theme::is_dark() { rgba(0x22252ab0) } else { rgba(0xe8eef594) }
+    if crate::theme::is_dark() { rgba(0x22252aa6) } else { rgba(0xe8eef58c) }
 }
 
 /// Fine luminous vertical seam between sidebar and content.
