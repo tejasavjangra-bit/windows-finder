@@ -194,19 +194,121 @@ fn shell_image(path: &Path, px: i32, thumbnail: bool) -> Option<Arc<RenderImage>
     }
 }
 
-// ---- Dossiers a la macOS (PNG du Finder, usage personnel) ----
+// ---- Liquid Glass dimensional blue-violet folder icons ----
 
-static FOLDER_PNGS: [(&str, &[u8]); 7] = [
-    ("generic", include_bytes!(concat!("../assets/", asset_set!(), "/macicons/GenericFolderIcon.png"))),
-    ("Desktop", include_bytes!(concat!("../assets/", asset_set!(), "/macicons/DesktopFolderIcon.png"))),
-    ("Documents", include_bytes!(concat!("../assets/", asset_set!(), "/macicons/DocumentsFolderIcon.png"))),
-    ("Downloads", include_bytes!(concat!("../assets/", asset_set!(), "/macicons/DownloadsFolder.png"))),
-    ("Videos", include_bytes!(concat!("../assets/", asset_set!(), "/macicons/MovieFolderIcon.png"))),
-    ("Music", include_bytes!(concat!("../assets/", asset_set!(), "/macicons/MusicFolderIcon.png"))),
-    ("Pictures", include_bytes!(concat!("../assets/", asset_set!(), "/macicons/PicturesFolderIcon.png"))),
-];
+fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
+    let t = ((x - edge0) / (edge1 - edge0)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
 
-/// Icone de dossier macOS pour `path` (dossier special du profil, sinon dossier generique) ; None si ce n'est pas un dossier.
+fn sdf_round_rect(px: f32, py: f32, x0: f32, y0: f32, x1: f32, y1: f32, r: f32) -> f32 {
+    let cx = (x0 + x1) * 0.5;
+    let cy = (y0 + y1) * 0.5;
+    let hx = (x1 - x0) * 0.5 - r;
+    let hy = (y1 - y0) * 0.5 - r;
+    let dx = (px - cx).abs() - hx;
+    let dy = (py - cy).abs() - hy;
+    dx.max(0.0).hypot(dy.max(0.0)) + dx.max(dy).min(0.0) - r
+}
+
+fn blend_over(dst: &mut [u8; 4], r: f32, g: f32, b: f32, a: f32) {
+    if a <= 0.001 {
+        return;
+    }
+    let da = dst[3] as f32 / 255.0;
+    let out_a = a + da * (1.0 - a);
+    if out_a <= 0.001 {
+        return;
+    }
+    let mix = |dc: u8, sc: f32| -> u8 {
+        let v = (sc * a + (dc as f32) * da * (1.0 - a)) / out_a;
+        v.round().clamp(0.0, 255.0) as u8
+    };
+    // Stored as BGRA for GPUI RenderImage.
+    dst[0] = mix(dst[0], b);
+    dst[1] = mix(dst[1], g);
+    dst[2] = mix(dst[2], r);
+    dst[3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
+}
+
+fn render_liquid_folder(size: u32, key: &str) -> RgbaImage {
+    let mut img = RgbaImage::new(size, size);
+    let s = size as f32;
+    let aa = 1.25 / s;
+    let is_downloads = key == "Downloads";
+
+    for y in 0..size {
+        for x in 0..size {
+            let nx = (x as f32 + 0.5) / s;
+            let ny = (y as f32 + 0.5) / s;
+            let mut px_bgra = [0u8, 0, 0, 0];
+
+            // 1. Soft grounding shadow below folder.
+            let sh_d = sdf_round_rect(nx, ny - 0.018, 0.09, 0.72, 0.91, 0.875, 0.08);
+            let sh_a = (1.0 - smoothstep(-0.02, 0.04, sh_d)) * 0.18;
+            blend_over(&mut px_bgra, 18.0, 32.0, 82.0, sh_a);
+
+            // 2. Rear panel + top-left tab with smooth shoulder.
+            let tab_d = sdf_round_rect(nx, ny, 0.08, 0.145, 0.43, 0.36, 0.055);
+            let body_d = sdf_round_rect(nx, ny, 0.08, 0.215, 0.92, 0.84, 0.085);
+            // Smooth union (k = 0.03) between tab and rear body.
+            let k = 0.035;
+            let h = (0.5 + 0.5 * (body_d - tab_d) / k).clamp(0.0, 1.0);
+            let rear_d = body_d * (1.0 - h) + tab_d * h - k * h * (1.0 - h);
+            let rear_a = 1.0 - smoothstep(-aa, aa, rear_d);
+            if rear_a > 0.001 {
+                let t = ((ny - 0.145) / 0.70).clamp(0.0, 1.0);
+                let rr = 96.0 * (1.0 - t) + 70.0 * t;
+                let rg = 136.0 * (1.0 - t) + 105.0 * t;
+                let rb = 242.0 * (1.0 - t) + 220.0 * t;
+                blend_over(&mut px_bgra, rr, rg, rb, rear_a);
+                // Subtle top rim highlight on rear tab/body.
+                let rim = (1.0 - (rear_d.abs() / (aa * 2.2)).clamp(0.0, 1.0)) * (1.0 - smoothstep(0.14, 0.30, ny));
+                blend_over(&mut px_bgra, 178.0, 204.0, 255.0, rim * 0.45 * rear_a);
+            }
+
+            // 3. Peeking white/cream paper sheet nestled between panels.
+            let paper_top = if is_downloads { 0.245 } else { 0.265 };
+            let paper_d = sdf_round_rect(nx, ny, 0.135, paper_top, 0.865, 0.46, 0.042);
+            let paper_a = (1.0 - smoothstep(-aa, aa, paper_d)) * rear_a.max(0.95);
+            if paper_a > 0.001 {
+                let pt = ((ny - paper_top) / 0.12).clamp(0.0, 1.0);
+                let pr = 246.0 - pt * 18.0;
+                let pg = 248.0 - pt * 16.0;
+                let pb = 252.0 - pt * 10.0;
+                blend_over(&mut px_bgra, pr, pg, pb, paper_a);
+            }
+
+            // 4. Subtle contact shadow under front panel lip.
+            let lip_sh_d = sdf_round_rect(nx, ny + 0.01, 0.085, 0.295, 0.915, 0.40, 0.085);
+            let lip_sh_a = (1.0 - smoothstep(-0.01, 0.02, lip_sh_d)) * 0.14;
+            blend_over(&mut px_bgra, 25.0, 48.0, 128.0, lip_sh_a);
+
+            // 5. Front panel with periwinkle-blue vertical gradient and soft upper specular edge.
+            let front_d = sdf_round_rect(nx, ny, 0.08, 0.305, 0.92, 0.865, 0.088);
+            let front_a = 1.0 - smoothstep(-aa, aa, front_d);
+            if front_a > 0.001 {
+                let t = ((ny - 0.305) / 0.56).clamp(0.0, 1.0);
+                // Top #7DA3FF -> Mid #6B92FB -> Bottom #547CF2
+                let fr = 125.0 * (1.0 - t) + 84.0 * t;
+                let fg = 163.0 * (1.0 - t) + 124.0 * t;
+                let fb = 255.0 * (1.0 - t) + 242.0 * t;
+                blend_over(&mut px_bgra, fr, fg, fb, front_a);
+
+                // Soft upper-edge specular highlight along top lip of front panel.
+                let top_band = 1.0 - smoothstep(0.305, 0.335, ny);
+                let inner_edge = 1.0 - smoothstep(-0.018, 0.0, front_d);
+                let spec_a = top_band * inner_edge * 0.42 * front_a;
+                blend_over(&mut px_bgra, 200.0, 222.0, 255.0, spec_a);
+            }
+
+            img.put_pixel(x, y, image::Rgba(px_bgra));
+        }
+    }
+    img
+}
+
+/// Icone de dossier Liquid Glass pour `path` ; None si ce n'est pas un dossier.
 fn mac_folder_image(path: &Path, px: i32) -> Option<Arc<RenderImage>> {
     use std::sync::OnceLock;
     static CACHE: OnceLock<Mutex<HashMap<(&'static str, i32), Option<Arc<RenderImage>>>>> = OnceLock::new();
@@ -222,20 +324,16 @@ fn mac_folder_image(path: &Path, px: i32) -> Option<Arc<RenderImage>> {
     cache
         .entry((key, px))
         .or_insert_with(|| {
-            let bytes = FOLDER_PNGS.iter().find(|(k, _)| *k == key)?.1;
-            let src = image::load_from_memory_with_format(bytes, image::ImageFormat::Png).ok()?.to_rgba8();
-            // Reduction de qualite vers la taille demandee (evite le flou/aliasing d'une grande image reduite par le GPU).
-            let target = (px.max(8) as u32).min(256);
-            let mut rgba = if target < 256 {
-                image::imageops::resize(&src, target, target, image::imageops::FilterType::Lanczos3)
+            let target = (px.max(16) as u32).min(256);
+            // Render at 2x (capped at 256) for crisp anti-aliased edges.
+            let render_sz = (target * 2).min(256);
+            let bgra = render_liquid_folder(render_sz, key);
+            let final_bgra = if render_sz != target {
+                image::imageops::resize(&bgra, target, target, image::imageops::FilterType::Lanczos3)
             } else {
-                src
+                bgra
             };
-            // GPUI attend du BGRA (alpha non pre-multiplie).
-            for p in rgba.chunks_exact_mut(4) {
-                p.swap(0, 2);
-            }
-            Some(Arc::new(RenderImage::new(vec![Frame::new(rgba)])))
+            Some(Arc::new(RenderImage::new(vec![Frame::new(final_bgra)])))
         })
         .clone()
 }

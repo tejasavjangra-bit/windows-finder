@@ -10,8 +10,8 @@ pub const SELECTION_TEXT: u32 = 0xfffffe;
 pub const HOVER: u32 = 0xe6e6e6;
 
 // Geometrie mesuree sur le Finder (points), voir docs/geometry.md.
-pub const SIDEBAR_WIDTH: f32 = 203.0;
-pub const TOOLBAR_HEIGHT: f32 = 52.0;
+pub const SIDEBAR_WIDTH: f32 = 216.0;
+pub const TOOLBAR_HEIGHT: f32 = 56.0;
 pub const LIST_ROW_HEIGHT: f32 = 20.0;
 pub const LIST_HEADER_HEIGHT: f32 = 28.0;
 pub const COLUMN_WIDTH: f32 = 245.0;
@@ -67,6 +67,8 @@ pub fn map(c: u32) -> u32 {
         0xc6c6cb => 0x5a5a5e,
         // Texte.
         0x262626 => 0xdddddd,
+        0x1d1d1f => 0xf2f2f7,
+        0x3a3a3c => 0xbebec4,
         0x7f7f7f => 0x9a9a9b,
         0x878787 | 0x6e6e73 => 0x98989d,
         0xa0a0a6 | 0x9a9aa0 => 0x8a8a8f,

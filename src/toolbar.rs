@@ -12,17 +12,17 @@ use crate::{Finder, ViewMode};
 
 
 
-/// Capsule blanche a fin contour, comme les groupes de boutons du Finder.
+/// Floating translucent glass capsule for toolbar controls.
 fn capsule() -> Div {
     div()
-        .h(px(36.))
+        .h(px(34.))
         .flex()
         .items_center()
         .p(px(2.))
         .rounded_full()
-        .bg(rgb(0xfdfdfd))
+        .bg(crate::glass::capsule_bg())
         .border_1()
-        .border_color(rgb(0xe4e5e6))
+        .border_color(crate::glass::capsule_border())
         .shadow_sm()
         // Bloque la zone de deplacement placee derriere : sans cela le clic deviendrait un glissement de fenetre.
         .occlude()
@@ -56,29 +56,29 @@ impl Finder {
             .child(
                 div()
                     .id("back")
-                    .w(px(36.))
-                    .h(px(32.))
+                    .w(px(34.))
+                    .h(px(28.))
                     .rounded_full()
                     .flex()
                     .items_center()
                     .justify_center()
                     .text_color(dim(can_back))
-                    .when(can_back, |d| d.hover(|s| s.bg(rgb(theme::HOVER))))
+                    .when(can_back, |d| d.hover(|s| s.bg(crate::glass::capsule_hover_bg())))
                     .child(sym("chevron.left-medium", 12., if can_back { theme::TEXT } else { 0xb4b4b8 }))
                     .cursor_pointer().on_click(cx.listener(|this, _, _, cx| this.go_back(cx))),
             )
-            .child(div().w(px(1.)).h(px(18.)).bg(rgb(0xe4e5e6)))
+            .child(div().w(px(1.)).h(px(16.)).bg(crate::glass::capsule_divider()))
             .child(
                 div()
                     .id("fwd")
-                    .w(px(36.))
-                    .h(px(32.))
+                    .w(px(34.))
+                    .h(px(28.))
                     .rounded_full()
                     .flex()
                     .items_center()
                     .justify_center()
                     .text_color(dim(can_fwd))
-                    .when(can_fwd, |d| d.hover(|s| s.bg(rgb(theme::HOVER))))
+                    .when(can_fwd, |d| d.hover(|s| s.bg(crate::glass::capsule_hover_bg())))
                     .child(sym("chevron.right-medium", 12., if can_fwd { theme::TEXT } else { 0xb4b4b8 }))
                     .cursor_pointer().on_click(cx.listener(|this, _, _, cx| this.go_forward(cx))),
             );
@@ -87,14 +87,14 @@ impl Finder {
             let active = self.view == mode;
             div()
                 .id(id)
-                .w(px(40.))
-                .h(px(32.))
+                .w(px(38.))
+                .h(px(28.))
                 .rounded_full()
                 .flex()
                 .items_center()
                 .justify_center()
-                .when(active, |d| d.bg(rgb(0xe6e6e6)))
-                .when(!active, |d| d.hover(|s| s.bg(rgb(0xf0f0f0))))
+                .when(active, |d| d.bg(crate::glass::capsule_active_bg()))
+                .when(!active, |d| d.hover(|s| s.bg(crate::glass::capsule_hover_bg())))
                 .child(icon)
                 .cursor_pointer().on_click(cx.listener(move |this, _, _, cx| this.set_view(mode, cx)))
         };
@@ -167,17 +167,17 @@ impl Finder {
             .h(px(theme::TOOLBAR_HEIGHT))
             .flex_none()
             .relative()
-            .pl(px(if self.show_sidebar { 16. } else { 104. }))
-            .pr(px(16.))
+            .pl(px(if self.show_sidebar { 18. } else { 106. }))
+            .pr(px(18.))
             .flex()
             .items_center()
             .gap(px(14.))
-            .rounded_tr(px(14.))
-            .children(lights.map(|l| div().absolute().left(px(19.)).top(px(19.)).child(l)))
+            .rounded_tr(px(crate::glass::WINDOW_RADIUS))
+            .children(lights.map(|l| div().absolute().left(px(20.)).top(px(20.)).child(l)))
             .child(nav)
             .child(
                 div()
-                    .text_size(px(15.))
+                    .text_size(px(16.))
                     .font_weight(gpui::FontWeight::SEMIBOLD)
                     .child(title),
             )

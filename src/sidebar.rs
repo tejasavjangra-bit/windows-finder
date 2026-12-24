@@ -134,30 +134,38 @@ impl Finder {
         let lights = self.traffic_lights(cx);
         let rows = self.places.iter().enumerate().map(|(i, place)| match place {
             Place::Header(title) => div()
-                .px(px(10.))
                 .pt(px(14.))
                 .pb(px(4.))
-                .text_size(px(12.))
+                .px(px(12.))
+                .text_size(px(11.5))
                 .font_weight(gpui::FontWeight::SEMIBOLD)
-                .text_color(rgb(0x878787))
+                .text_color(crate::glass::heading_color())
                 .child(title.clone())
                 .into_any_element(),
             Place::Item { name, glyph, path } => {
                 let active = *path == self.cwd;
                 let target = path.clone();
+                let icon_color = if active { 0x1d1d1f } else { 0x3a3a3c };
                 div()
                     .id(("place", i))
-                    .h(px(32.))
-                    .px(px(10.))
+                    .h(px(34.))
+                    .px(px(12.))
                     .flex()
                     .items_center()
                     .gap(px(10.))
-                    .rounded(px(9.))
-                    .text_size(px(14.))
-                    .when(active, |d| d.bg(rgb(0xdcdcdf)))
-                    .when(!active, |d| d.hover(|s| s.bg(rgb(0xe3e3e6))))
+                    .rounded_full()
+                    .border_1()
+                    .border_color(gpui::rgba(0x00000000))
+                    .text_size(px(13.5))
+                    .font_weight(if active { gpui::FontWeight::MEDIUM } else { gpui::FontWeight::NORMAL })
+                    .when(active, |d| {
+                        d.bg(crate::glass::sidebar_selected_bg())
+                            .border_color(crate::glass::sidebar_selected_border())
+                            .shadow_sm()
+                    })
+                    .when(!active, |d| d.hover(|s| s.bg(crate::glass::sidebar_hover_bg())))
                     .child(
-                        div().w(px(22.)).flex().justify_center().child(if let Some(hex) = glyph.strip_prefix("dot:") {
+                        div().w(px(20.)).flex().justify_center().child(if let Some(hex) = glyph.strip_prefix("dot:") {
                             div()
                                 .size(px(12.))
                                 .rounded_full()
@@ -166,12 +174,8 @@ impl Finder {
                         } else {
                             crate::symbols::sym(
                                 glyph,
-                                if *glyph == "applications" { 8.5 } else { 13. },
-                                if matches!(*glyph, "house" | "laptopcomputer" | "internaldrive" | "externaldrive" | "globe" | "trash") {
-                                    0x6e6e73
-                                } else {
-                                    ACCENT
-                                },
+                                if *glyph == "applications" { 9.5 } else { 13.5 },
+                                icon_color,
                             )
                         }),
                     )
@@ -247,22 +251,23 @@ impl Finder {
             .h_full()
             .flex()
             .flex_col()
-            .rounded_tl(px(14.))
-            .rounded_bl(px(14.))
-            .bg(rgb(0xededed))
+            .rounded_tl(px(crate::glass::WINDOW_RADIUS))
+            .rounded_bl(px(crate::glass::WINDOW_RADIUS))
+            .bg(crate::glass::sidebar_bg())
             .border_r_1()
-            .border_color(rgb(0xd3d4d8))
+            .border_color(crate::glass::sidebar_seam())
+            .child(div().absolute().top_0().bottom_0().right(px(0.)).w(px(1.)).bg(crate::glass::sidebar_seam_shadow()))
             .child(
                 div()
                     .h(px(theme::TOOLBAR_HEIGHT))
                     .flex_none()
-                    .pl(px(19.))
+                    .pl(px(20.))
                     .flex()
                     .items_center()
                     .child(lights)
                     .on_mouse_down(gpui::MouseButton::Left, |ev, window, _| window_drag(ev, window)),
             )
-            .child(div().id("sidebar").flex_1().min_h_0().overflow_y_scroll().px(px(10.)).pb(px(8.)).children(rows))
+            .child(div().id("sidebar").flex_1().min_h_0().overflow_y_scroll().px(px(14.)).pb(px(12.)).children(rows))
             // Poignee de redimensionnement sur le bord droit (glisser ; double-clic = masquer la barre laterale).
             .child(
                 div()
@@ -345,7 +350,7 @@ impl Finder {
                         .flex()
                         .items_center()
                         .border_t_1()
-                        .border_color(rgb(theme::SEPARATOR))
+                        .border_color(crate::glass::hairline())
                         .children(path_bar),
                 )
             })
@@ -357,7 +362,7 @@ impl Finder {
                         .items_center()
                         .justify_center()
                         .border_t_1()
-                        .border_color(rgb(theme::SEPARATOR))
+                        .border_color(crate::glass::hairline())
                         .child(status),
                 )
             })

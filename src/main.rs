@@ -8,6 +8,7 @@ macro_rules! asset_set { () => { "apple" }; }
 #[cfg(not(feature = "apple-assets"))]
 macro_rules! asset_set { () => { "open" }; }
 
+mod glass;
 mod csvview;
 mod apps;
 mod i18n;
@@ -823,13 +824,13 @@ impl Render for Finder {
                     this.type_select(ch, cx);
                 }
             }))
-            // Fenetre sans cadre Windows : coins arrondis a la macOS (fond de fenetre transparent).
-            .rounded(px(15.))
+            // Fenetre sans cadre Windows : coins arrondis continus + Liquid Glass.
+            .rounded(px(if window.is_maximized() { 0.0 } else { glass::WINDOW_RADIUS }))
             .border_1()
-            .border_color(crate::theme::rgba(0x00000026))
+            .border_color(glass::window_rim_color(window.is_window_active()))
             .overflow_hidden()
             .flex()
-            .bg(rgb(theme::BG))
+            .bg(glass::window_base_tint())
             .text_color(rgb(theme::TEXT))
             .text_size(px(13.))
             .font_family("Segoe UI Variable Text")
@@ -840,6 +841,7 @@ impl Render for Finder {
                     .flex_1()
                     .min_w_0()
                     .h_full()
+                    .bg(glass::content_bg())
                     .flex()
                     .flex_col()
                     .child(self.render_toolbar(cx))
@@ -1062,12 +1064,9 @@ fn square_dwm_frame() {
             let mut title = [0u16; 16];
             let n = GetWindowTextW(hwnd, &mut title).max(0) as usize;
             if pid == std::process::id() && String::from_utf16_lossy(&title[..n]) == "Finder" {
-                let donotround: i32 = 1; // DWMWCP_DONOTROUND
-                let none: u32 = 0xFFFF_FFFE; // DWMWA_COLOR_NONE
-                let disabled: i32 = 1; // DWMNCRP_DISABLED : plus d'ombre ni de liseré DWM
-                let _ = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, &donotround as *const _ as *const _, 4);
-                let _ = DwmSetWindowAttribute(hwnd, DWMWA_NCRENDERING_POLICY, &disabled as *const _ as *const _, 4);
-                let _ = DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, &none as *const _ as *const _, 4);
+                let mut rect = windows::Win32::Foundation::RECT::default();
+                let _ = windows::Win32::UI::WindowsAndMessaging::GetClientRect(hwnd, &mut rect);
+                crate::glass::apply_window_glass(hwnd, rect.right - rect.left, rect.bottom - rect.top, 1.0, false);
                 set_window_icon(hwnd);
             }
         }

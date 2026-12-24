@@ -268,6 +268,18 @@ impl Finder {
         }
         let first = self.last_size == (0, 0);
         self.last_size = now;
+        {
+            use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+            if let Ok(h) = HasWindowHandle::window_handle(window) {
+                if let RawWindowHandle::Win32(w) = h.as_raw() {
+                    let hwnd = windows::Win32::Foundation::HWND(w.hwnd.get() as *mut _);
+                    let scale = window.scale_factor();
+                    let wp = (f32::from(vs.width) * scale).round() as i32;
+                    let hp = (f32::from(vs.height) * scale).round() as i32;
+                    crate::glass::apply_window_glass(hwnd, wp, hp, scale, window.is_maximized());
+                }
+            }
+        }
         if first {
             return;
         }

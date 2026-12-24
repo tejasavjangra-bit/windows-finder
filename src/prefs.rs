@@ -39,7 +39,7 @@ impl Default for Prefs {
             sort: 0,
             group: 0,
             asc: true,
-            icon_size: 64,
+            icon_size: 76,
             spacing: 0,
             text: 13,
             item_info: false,
@@ -273,7 +273,7 @@ impl Finder {
         let p = self.eff();
         let extra = p.spacing as f32 * 10.0;
         let text = (p.text as f32 - 13.0) * 2.0;
-        (p.icon_size as f32 + 64.0 + extra, p.icon_size as f32 + 70.0 + extra + text.max(0.0) + if p.item_info { 16.0 } else { 0.0 })
+        (p.icon_size as f32 + 68.0 + extra, p.icon_size as f32 + 76.0 + extra + text.max(0.0) + if p.item_info { 16.0 } else { 0.0 })
     }
 
     pub fn toggle_view_options(&mut self, cx: &mut Context<Self>) {

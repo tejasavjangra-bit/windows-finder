@@ -51,7 +51,8 @@ fn dot(
 ) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id)
-        .size(px(14.))
+        .relative()
+        .size(px(13.))
         .rounded_full()
         .bg(rgb(color))
         .border_1()
@@ -59,6 +60,8 @@ fn dot(
         .flex()
         .items_center()
         .justify_center()
+        // Subtle dimensional upper sheen matching Liquid Glass traffic lights.
+        .child(div().absolute().top(px(1.)).left(px(2.5)).right(px(2.5)).h(px(3.)).rounded_full().bg(rgba(0xffffff38)))
         .child(div().invisible().group_hover("traffic", |s| s.visible()).child(mark(icon)))
         .cursor_pointer().on_click(move |_, window, cx| on_click(window, cx))
 }
@@ -144,7 +147,7 @@ impl Finder {
             .on_mouse_move(cx.listener(|this, ev: &gpui::MouseMoveEvent, _, cx| this.update_zoom_hover(ev.position, cx)))
             .flex()
             .items_center()
-            .gap(px(9.))
+            .gap(px(8.5))
             // Les pastilles gardent le clic : la zone de deplacement derriere est bloquee.
             .occlude()
             .child(dot("tl-close", 0xff5f57, 0xe0443e, "close", |window, _| window.remove_window()))
