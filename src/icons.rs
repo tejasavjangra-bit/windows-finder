@@ -268,31 +268,31 @@ fn render_liquid_folder(size: u32, key: &str) -> RgbaImage {
             }
 
             // 3. Peeking white/cream paper sheet nestled between panels.
-            let paper_top = if is_downloads { 0.245 } else { 0.265 };
-            let paper_d = sdf_round_rect(nx, ny, 0.135, paper_top, 0.865, 0.46, 0.042);
+            let paper_top = if is_downloads { 0.225 } else { 0.242 };
+            let paper_d = sdf_round_rect(nx, ny, 0.135, paper_top, 0.865, 0.46, 0.045);
             let paper_a = (1.0 - smoothstep(-aa, aa, paper_d)) * rear_a.max(0.95);
             if paper_a > 0.001 {
                 let pt = ((ny - paper_top) / 0.12).clamp(0.0, 1.0);
-                let pr = 246.0 - pt * 18.0;
-                let pg = 248.0 - pt * 16.0;
-                let pb = 252.0 - pt * 10.0;
+                let pr = 250.0 - pt * 12.0;
+                let pg = 251.0 - pt * 10.0;
+                let pb = 255.0 - pt * 6.0;
                 blend_over(&mut px_bgra, pr, pg, pb, paper_a);
             }
 
             // 4. Subtle contact shadow under front panel lip.
-            let lip_sh_d = sdf_round_rect(nx, ny + 0.01, 0.085, 0.295, 0.915, 0.40, 0.085);
+            let lip_sh_d = sdf_round_rect(nx, ny + 0.01, 0.085, 0.295, 0.915, 0.40, 0.090);
             let lip_sh_a = (1.0 - smoothstep(-0.01, 0.02, lip_sh_d)) * 0.14;
             blend_over(&mut px_bgra, 25.0, 48.0, 128.0, lip_sh_a);
 
             // 5. Front panel with periwinkle-blue vertical gradient and soft upper specular edge.
-            let front_d = sdf_round_rect(nx, ny, 0.08, 0.305, 0.92, 0.865, 0.088);
+            let front_d = sdf_round_rect(nx, ny, 0.08, 0.305, 0.92, 0.865, 0.095);
             let front_a = 1.0 - smoothstep(-aa, aa, front_d);
             if front_a > 0.001 {
                 let t = ((ny - 0.305) / 0.56).clamp(0.0, 1.0);
-                // Top #7DA3FF -> Mid #6B92FB -> Bottom #547CF2
-                let fr = 125.0 * (1.0 - t) + 84.0 * t;
-                let fg = 163.0 * (1.0 - t) + 124.0 * t;
-                let fb = 255.0 * (1.0 - t) + 242.0 * t;
+                // Top #85ABFF -> Bottom #5882F5
+                let fr = 133.0 * (1.0 - t) + 88.0 * t;
+                let fg = 171.0 * (1.0 - t) + 130.0 * t;
+                let fb = 255.0 * (1.0 - t) + 245.0 * t;
                 blend_over(&mut px_bgra, fr, fg, fb, front_a);
 
                 // Soft upper-edge specular highlight along top lip of front panel.
