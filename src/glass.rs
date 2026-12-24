@@ -6,6 +6,8 @@ use windows::Win32::Graphics::Dwm::{
     DWM_BB_BLURREGION, DWM_BB_ENABLE, DWM_BLURBEHIND, DWMWA_BORDER_COLOR, DWMWA_NCRENDERING_POLICY,
     DWMWA_WINDOW_CORNER_PREFERENCE, DwmEnableBlurBehindWindow, DwmSetWindowAttribute,
 };
+use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+use windows::core::{PCSTR, PCWSTR};
 
 /// Large continuous corner curvature matching the Liquid Glass reference window.
 pub const WINDOW_RADIUS: f32 = 24.0;
@@ -30,7 +32,6 @@ struct WindowCompositionAttribData {
 
 #[link(name = "user32")]
 unsafe extern "system" {
-    fn SetWindowCompositionAttribute(hwnd: isize, data: *mut WindowCompositionAttribData) -> i32;
     fn SetWindowRgn(hwnd: isize, hrgn: isize, redraw: i32) -> i32;
 }
 
@@ -38,6 +39,19 @@ unsafe extern "system" {
 unsafe extern "system" {
     fn CreateRoundRectRgn(x1: i32, y1: i32, x2: i32, y2: i32, w: i32, h: i32) -> isize;
     fn DeleteObject(ho: isize) -> i32;
+}
+
+unsafe fn set_window_composition_attribute(hwnd: HWND, data: *mut WindowCompositionAttribData) -> i32 {
+    type FnType = unsafe extern "system" fn(isize, *mut WindowCompositionAttribData) -> i32;
+    let wide: [u16; 11] = [b'u' as u16, b's' as u16, b'e' as u16, b'r' as u16, b'3' as u16, b'2' as u16, b'.' as u16, b'd' as u16, b'l' as u16, b'l' as u16, 0];
+    let Ok(module) = (unsafe { GetModuleHandleW(PCWSTR(wide.as_ptr())) }) else {
+        return 0;
+    };
+    let Some(proc) = (unsafe { GetProcAddress(module, PCSTR(c"SetWindowCompositionAttribute".as_ptr() as *const u8)) }) else {
+        return 0;
+    };
+    let func: FnType = unsafe { std::mem::transmute(proc) };
+    unsafe { func(hwnd.0 as isize, data) }
 }
 
 /// Applies hardware-accelerated Windows Acrylic live desktop blur and clips the HWND
@@ -79,7 +93,7 @@ pub fn apply_window_glass(hwnd: HWND, width_px: i32, height_px: i32, scale: f32,
             pv_data: &mut accent,
             cb_data: size_of::<AccentPolicy>(),
         };
-        let ok = SetWindowCompositionAttribute(hwnd.0 as isize, &mut data);
+        let ok = set_window_composition_attribute(hwnd, &mut data);
         if ok == 0 {
             let diam = ((2.0 * WINDOW_RADIUS * scale).round() as i32).max(2);
             let blur_rgn = if maximized { 0 } else { CreateRoundRectRgn(0, 0, width_px + 1, height_px + 1, diam, diam) };
